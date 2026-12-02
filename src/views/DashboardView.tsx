@@ -243,6 +243,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             Mulai simulasi 60 menit
           </button>
           <button
+            onClick={() => onNavigate('videos')}
+            className="btn-secondary min-h-[42px] px-4.5 rounded-lg text-[15px] font-normal cursor-pointer"
+          >
+            Video animasi (10 bab)
+          </button>
+          <button
             onClick={() => onOpenLab('vehicle3d')}
             className="btn-secondary min-h-[42px] px-4.5 rounded-lg text-[15px] font-normal cursor-pointer"
           >

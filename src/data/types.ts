@@ -1,6 +1,7 @@
 export type AppTab =
   | 'dashboard'
   | 'curriculum'
+  | 'videos'
   | 'labs'
   | 'exam'
   | 'quiz'
@@ -182,4 +183,30 @@ export interface ExamAttemptRecord {
   totalPoints: number;
   elapsedSeconds: number;
   checkedRubricIds: string[];
+}
+
+export interface VideoChapter {
+  label: string;
+  startSec: number;
+}
+
+export interface VideoTranscriptSegment {
+  chapter: string;
+  startSec: number;
+  text: string;
+}
+
+export interface VideoLesson {
+  id: string;
+  moduleId: string;
+  number: number;
+  title: string;
+  subtitle: string;
+  durationSec: number;
+  sizeMB: number;
+  videoUrl: string;
+  localFallbackUrl: string;
+  downloadUrl: string;
+  chapters: VideoChapter[];
+  transcript: VideoTranscriptSegment[];
 }

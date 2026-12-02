@@ -1,9 +1,10 @@
 # Dependencies
 node_modules/
 
-# Build & Packaging outputs (attach portable .exe via GitHub Releases instead)
+# Build & Packaging outputs (attach portable .exe & rendered videos via GitHub Releases instead)
 dist/
 release/
+video-studio/dist/
 .vercel/
 
 # TypeScript incremental cache

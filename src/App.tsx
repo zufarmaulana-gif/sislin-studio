@@ -3,6 +3,7 @@ import {
   BookOpen,
   ClipboardCheck,
   FileText,
+  Film,
   FlaskConical,
   LayoutGrid,
   Library,
@@ -19,9 +20,11 @@ import { AppTab, ExamAttemptRecord, LabId } from './data/types';
 import { CORE_UAS_MODULES, CURRICULUM_MODULES } from './data/curriculum';
 import { QUIZ_BANK } from './data/quizBank';
 import { MATH_PREREQ_TOPICS } from './data/mathLibrary';
+import { VIDEO_LESSONS, getVideoByModuleId } from './data/videoLessons';
 import { ThemeMode } from './utils/theme';
 import { DashboardView } from './views/DashboardView';
 import { CurriculumView } from './views/CurriculumView';
+import { VideoTheaterView } from './views/VideoTheaterView';
 import { LabsView } from './views/LabsView';
 import { ExamSimulatorView } from './views/ExamSimulatorView';
 import { QuizDrillView } from './views/QuizDrillView';
@@ -36,6 +39,7 @@ const SIDEBAR_STORAGE_KEY = 'sislin_studio_sidebar_v1';
 interface PersistedState {
   completedModules: string[];
   solvedPracticeModuleIds: string[];
+  watchedVideoIds: string[];
   correctQuizIds: string[];
   examHistory: ExamAttemptRecord[];
 }
@@ -47,6 +51,7 @@ function loadPersisted(): PersistedState {
       return {
         completedModules: [],
         solvedPracticeModuleIds: [],
+        watchedVideoIds: [],
         correctQuizIds: [],
         examHistory: [],
       };
@@ -57,6 +62,7 @@ function loadPersisted(): PersistedState {
       solvedPracticeModuleIds: Array.isArray(parsed.solvedPracticeModuleIds)
         ? parsed.solvedPracticeModuleIds
         : [],
+      watchedVideoIds: Array.isArray(parsed.watchedVideoIds) ? parsed.watchedVideoIds : [],
       correctQuizIds: Array.isArray(parsed.correctQuizIds) ? parsed.correctQuizIds : [],
       examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : [],
     };
@@ -64,6 +70,7 @@ function loadPersisted(): PersistedState {
     return {
       completedModules: [],
       solvedPracticeModuleIds: [],
+      watchedVideoIds: [],
       correctQuizIds: [],
       examHistory: [],
     };
@@ -105,6 +112,7 @@ const SislinMark: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' })
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [selectedModuleId, setSelectedModuleId] = useState<string>(CURRICULUM_MODULES[0].id);
+  const [selectedVideoId, setSelectedVideoId] = useState<string>(VIDEO_LESSONS[0].id);
   const [activeLab, setActiveLab] = useState<LabId>('vehicle3d');
   const [selectedPrereqId, setSelectedPrereqId] = useState<string>(MATH_PREREQ_TOPICS[0].id);
   const [aiModuleScope, setAiModuleScope] = useState<string>('all');
@@ -192,6 +200,26 @@ export default function App() {
     );
   };
 
+  const toggleVideoWatched = (videoId: string) => {
+    setState((prev) => {
+      const exists = prev.watchedVideoIds.includes(videoId);
+      return {
+        ...prev,
+        watchedVideoIds: exists
+          ? prev.watchedVideoIds.filter((v) => v !== videoId)
+          : [...prev.watchedVideoIds, videoId],
+      };
+    });
+  };
+
+  const markVideoWatched = (videoId: string) => {
+    setState((prev) =>
+      prev.watchedVideoIds.includes(videoId)
+        ? prev
+        : { ...prev, watchedVideoIds: [...prev.watchedVideoIds, videoId] }
+    );
+  };
+
   const markQuizCorrect = (id: string) => {
     setState((prev) =>
       prev.correctQuizIds.includes(id)
@@ -239,6 +267,14 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
+  const openVideoForModule = (moduleId: string) => {
+    const matched = getVideoByModuleId(moduleId);
+    if (matched) setSelectedVideoId(matched.id);
+    setActiveTab('videos');
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0 });
+  };
+
   const navItems: {
     id: AppTab;
     label: string;
@@ -247,6 +283,7 @@ export default function App() {
   }[] = [
     { id: 'dashboard', label: 'Ringkasan', icon: <LayoutGrid className="w-4 h-4" strokeWidth={1.5} /> },
     { id: 'curriculum', label: 'Materi & studi kasus', meta: '10', icon: <BookOpen className="w-4 h-4" strokeWidth={1.5} /> },
+    { id: 'videos', label: 'Video animasi', meta: String(VIDEO_LESSONS.length), icon: <Film className="w-4 h-4" strokeWidth={1.5} /> },
     { id: 'labs', label: 'Laboratorium 2D/3D', meta: '6', icon: <FlaskConical className="w-4 h-4" strokeWidth={1.5} /> },
     { id: 'exam', label: 'Simulasi UAS esai', meta: '60m', icon: <ClipboardCheck className="w-4 h-4" strokeWidth={1.5} /> },
     { id: 'quiz', label: 'Bank soal modul', meta: String(QUIZ_BANK.length), icon: <ListChecks className="w-4 h-4" strokeWidth={1.5} /> },
@@ -511,10 +548,24 @@ export default function App() {
               onOpenLab={openLab}
               onOpenLibraryTopic={openLibraryTopic}
               onOpenAiForModule={openAiForModule}
+              onOpenVideoForModule={openVideoForModule}
               onOpenExam={() => {
                 setActiveTab('exam');
                 window.scrollTo({ top: 0 });
               }}
+            />
+          )}
+
+          {activeTab === 'videos' && (
+            <VideoTheaterView
+              selectedVideoId={selectedVideoId}
+              onSelectVideo={setSelectedVideoId}
+              watchedVideoIds={state.watchedVideoIds}
+              onToggleWatched={toggleVideoWatched}
+              onMarkWatched={markVideoWatched}
+              onOpenModule={openModule}
+              onOpenLab={openLab}
+              onOpenAiForModule={openAiForModule}
             />
           )}
 

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Compass,
+  Film,
   HelpCircle,
   Library,
   MessageSquare,
@@ -31,6 +32,7 @@ interface CurriculumViewProps {
   onOpenLab: (labId: LabId) => void;
   onOpenLibraryTopic: (topicId: string) => void;
   onOpenAiForModule: (moduleId: string) => void;
+  onOpenVideoForModule?: (moduleId: string) => void;
   onOpenExam: () => void;
 }
 
@@ -479,6 +481,7 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
   onOpenLab,
   onOpenLibraryTopic,
   onOpenAiForModule,
+  onOpenVideoForModule,
   onOpenExam,
 }) => {
   const [trackFilter, setTrackFilter] = useState<'all' | 'core-uas' | 'extended'>('all');
@@ -588,6 +591,15 @@ export const CurriculumView: React.FC<CurriculumViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {onOpenVideoForModule && (
+                <button
+                  onClick={() => onOpenVideoForModule(current.id)}
+                  className="btn-secondary min-h-[36px] px-3.5 rounded-lg text-[13.5px] flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Film className="w-4 h-4 text-[#e5a94c]" strokeWidth={1.6} />
+                  <span>Video animasi</span>
+                </button>
+              )}
               <button
                 onClick={() => onOpenAiForModule(current.id)}
                 className="btn-secondary min-h-[36px] px-3.5 rounded-lg text-[13.5px] flex items-center gap-1.5 cursor-pointer"
