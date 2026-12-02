@@ -1,0 +1,7 @@
+release/
+electron/
+scripts/
+Start-Sislin-Studio.bat
+node_modules/
+dist/
+*.tsbuildinfo

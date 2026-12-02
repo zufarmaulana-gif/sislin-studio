@@ -4,6 +4,7 @@ node_modules/
 # Build & Packaging outputs (attach portable .exe via GitHub Releases instead)
 dist/
 release/
+.vercel/
 
 # TypeScript incremental cache
 *.tsbuildinfo
@@ -24,3 +25,6 @@ Desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+.vercel
+.env*

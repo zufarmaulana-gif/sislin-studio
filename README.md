@@ -27,9 +27,10 @@ Dirancang sebagai aplikasi desktop Windows offline-first (Electron + React + Typ
 
 ---
 
-## Unduh Aplikasi Siap Pakai (Windows)
+## Akses Langsung
 
-Unduh file single-executable **`SISLIN-Studio-Portable.exe`** langsung dari halaman **GitHub Releases** — tidak perlu instalasi Node.js maupun build manual, cukup klik ganda untuk menjalankan.
+- **Versi Web (Vercel)**: https://sislin-studio.vercel.app
+- **Versi Desktop Windows Portable (100% Offline)**: unduh **`SISLIN-Studio-Portable.exe`** langsung dari halaman [GitHub Releases](https://github.com/zufarmaulana-gif/sislin-studio/releases/latest) — tanpa instalasi Node.js maupun build manual, cukup klik ganda untuk menjalankan.
 
 ---
 
