@@ -1,0 +1,422 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-sidebar: #0f0f10;
+    --bg-page: #141415;
+    --bg-card: #19191b;
+    --bg-raised: #232325;
+    --bg-canvas: #111113;
+    --border-hairline: rgba(237, 237, 237, 0.08);
+    --border-strong: rgba(237, 237, 237, 0.15);
+    --text-primary: #ededed;
+    --text-secondary: #a1a1a6;
+    --text-muted: #85858b;
+    --accent: #e5a94c;
+    --accent-soft: rgba(229, 169, 76, 0.12);
+    --positive: #4cc38a;
+    --negative: #e5484d;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Unslop Light Theme — warm paper alabaster surfaces, deep ink hierarchy, high-contrast copper-amber accent */
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg-sidebar: #f3f3f5;
+    --bg-page: #fafafa;
+    --bg-card: #ffffff;
+    --bg-raised: #f0f0f3;
+    --bg-canvas: #f4f4f6;
+    --border-hairline: rgba(24, 24, 27, 0.1);
+    --border-strong: rgba(24, 24, 27, 0.18);
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a;
+    --accent: #b4690e;
+    --accent-soft: rgba(180, 105, 14, 0.12);
+    --positive: #15803d;
+    --negative: #dc2626;
+  }
+
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-underline-position: from-font;
+    text-decoration-skip-ink: auto;
+  }
+
+  /* Zero-flash synchronous theme flip (interfaces.dev §2.9) */
+  html.theme-switching,
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition: none !important;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+    scroll-margin-top: 84px;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  code, pre, kbd, .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  ::selection {
+    background: rgba(229, 169, 76, 0.24);
+    color: #ededed;
+  }
+  html[data-theme="light"] ::selection {
+    background: rgba(180, 105, 14, 0.2);
+    color: #18181b;
+  }
+
+  /* Quiet scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg-page);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2c2c30;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3d3d42;
+  }
+  html[data-theme="light"] ::-webkit-scrollbar-thumb {
+    background: #d4d4d8;
+  }
+  html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa;
+  }
+}
+
+/* Unslop + interfaces.dev surface & control primitives (layered shadows in Light, crisp hairline in Dark) */
+.surface-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+}
+
+html[data-theme="light"] .surface-card {
+  border-color: transparent;
+  box-shadow:
+    0px 0px 0px 1px rgba(24, 24, 27, 0.08),
+    0px 1px 2px -1px rgba(24, 24, 27, 0.06),
+    0px 2px 6px 0px rgba(24, 24, 27, 0.035);
+}
+
+.surface-raised {
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+.nav-active-row {
+  background: linear-gradient(180deg, #27272a 0%, #1f1f22 100%);
+  border: 1px solid rgba(237, 237, 237, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="light"] .nav-active-row {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f4f6 100%);
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.05);
+}
+
+.btn-primary {
+  background-color: #ededed;
+  color: #141415;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: background-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.btn-primary:hover {
+  background-color: #ffffff;
+}
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+html[data-theme="light"] .btn-primary {
+  background-color: #18181b;
+  color: #fafafa;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+html[data-theme="light"] .btn-primary:hover {
+  background-color: #27272a;
+}
+
+.btn-secondary {
+  background-color: #232325;
+  color: #ededed;
+  border: 1px solid rgba(237, 237, 237, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.btn-secondary:hover {
+  background-color: #2a2a2d;
+  border-color: rgba(237, 237, 237, 0.18);
+}
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+html[data-theme="light"] .btn-secondary {
+  background-color: #ffffff;
+  color: #18181b;
+  border: 1px solid rgba(24, 24, 27, 0.14);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+}
+html[data-theme="light"] .btn-secondary:hover {
+  background-color: #f4f4f6;
+  border-color: rgba(24, 24, 27, 0.24);
+}
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background-color: #232325;
+  border: 1px solid rgba(237, 237, 237, 0.12);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  line-height: 1;
+  color: #a1a1a6;
+}
+
+html[data-theme="light"] .keycap {
+  background-color: #f4f4f6;
+  border: 1px solid rgba(24, 24, 27, 0.16);
+  box-shadow: inset 0 -1px 0 rgba(24, 24, 27, 0.12);
+  color: #52525b;
+}
+
+/* Custom subtle range slider aligned to accent */
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+.katex-display {
+  margin: 0.75rem 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.3rem 0;
+}
+
+.katex {
+  font-size: 1.08em;
+}
+
+/* ==================== WEB TYPOGRAPHY SCALE (Jason Santa Maria) ==================== */
+/* "Type for a moment" (modular hierarchy) vs "Type to live with" (16-17px body, 66ch measure, 1.65 lh) */
+.type-display {
+  font-size: clamp(1.75rem, 1.45rem + 0.85vw, 2.25rem);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.type-h2 {
+  font-size: clamp(1.25rem, 1.15rem + 0.32vw, 1.4375rem);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.type-h3 {
+  font-size: 1.125rem;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.type-body {
+  font-size: clamp(1rem, 0.98rem + 0.12vw, 1.0625rem);
+  line-height: 1.65;
+}
+
+.prose-measure {
+  max-width: 66ch;
+}
+
+.type-ui {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.type-meta {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle single entrance animation — ends with transform: none so position: sticky always works cleanly */
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.view-enter {
+  animation: fadeRise 220ms var(--ease-out);
+}
+
+/* ==================== COHESIVE LIGHT-MODE TOKEN REMAP ==================== */
+/* Remap dark graphite utility classes cleanly so every single view, lab, exam, quiz, library & AI chat is crisp in Light Mode */
+html[data-theme="light"] .bg-\[\#0f0f10\] { background-color: #f3f3f5 !important; }
+html[data-theme="light"] .bg-\[\#141415\] { background-color: #fafafa !important; }
+html[data-theme="light"] .bg-\[\#141415\]\/95 { background-color: rgba(250, 250, 250, 0.94) !important; }
+html[data-theme="light"] .bg-\[\#141415\]\/70,
+html[data-theme="light"] .bg-\[\#141415\]\/75 { background-color: #f6f6f8 !important; }
+html[data-theme="light"] .bg-\[\#19191b\],
+html[data-theme="light"] .bg-\[\#19191b\]\/95 { background-color: #ffffff !important; }
+html[data-theme="light"] .bg-\[\#111113\] { background-color: #f4f4f6 !important; }
+html[data-theme="light"] .bg-\[\#232325\] { background-color: #ececf0 !important; }
+html[data-theme="light"] .hover\:bg-\[\#2a2a2d\]:hover,
+html[data-theme="light"] .hover\:bg-\[\#1e1e21\]:hover { background-color: #ececf0 !important; }
+html[data-theme="light"] .hover\:bg-white\/\[0\.04\]:hover,
+html[data-theme="light"] .hover\:bg-white\/\[0\.03\]:hover,
+html[data-theme="light"] .hover\:bg-white\/\[0\.02\]:hover { background-color: rgba(24, 24, 27, 0.045) !important; }
+html[data-theme="light"] .bg-white\/\[0\.07\] { background-color: rgba(24, 24, 27, 0.09) !important; }
+
+/* Text roles */
+html[data-theme="light"] .text-\[\#ededed\] { color: #18181b !important; }
+html[data-theme="light"] .text-\[\#a1a1a6\] { color: #52525b !important; }
+html[data-theme="light"] .text-\[\#85858b\] { color: #71717a !important; }
+html[data-theme="light"] .hover\:text-\[\#ededed\]:hover,
+html[data-theme="light"] .group:hover .group-hover\:text-white,
+html[data-theme="light"] .group:hover .group-hover\:text-\[\#ededed\] { color: #18181b !important; }
+html[data-theme="light"] .placeholder\:text-\[\#85858b\]::placeholder { color: #8c8c96 !important; }
+
+/* Accent & semantic text colors (WCAG AA+ contrast on light paper) */
+html[data-theme="light"] .text-\[\#e5a94c\],
+html[data-theme="light"] .hover\:text-\[\#e5a94c\]:hover { color: #b4690e !important; }
+html[data-theme="light"] .text-\[\#4cc38a\] { color: #15803d !important; }
+html[data-theme="light"] .text-\[\#e5484d\] { color: #dc2626 !important; }
+html[data-theme="light"] .bg-\[\#e5a94c\] { background-color: #b4690e !important; }
+html[data-theme="light"] .border-l-\[\#e5a94c\] { border-left-color: #b4690e !important; }
+html[data-theme="light"] .border-t-\[\#e5a94c\] { border-top-color: #b4690e !important; }
+html[data-theme="light"] .border-l-\[\#4cc38a\] { border-left-color: #15803d !important; }
+html[data-theme="light"] .border-l-\[\#e5484d\] { border-left-color: #dc2626 !important; }
+
+/* Hairline borders & dividers */
+html[data-theme="light"] .border-white\/\[0\.08\],
+html[data-theme="light"] .border-white\/\[0\.07\],
+html[data-theme="light"] .border-white\/\[0\.06\],
+html[data-theme="light"] .border-white\/\[0\.05\],
+html[data-theme="light"] .border-\[\#ededed\]\/\[0\.08\],
+html[data-theme="light"] .border-\[\#ededed\]\/\[0\.06\],
+html[data-theme="light"] .border-\[\#ededed\]\/\[0\.05\] {
+  border-color: rgba(24, 24, 27, 0.1) !important;
+}
+html[data-theme="light"] .border-white\/\[0\.1\],
+html[data-theme="light"] .border-white\/\[0\.12\],
+html[data-theme="light"] .border-\[\#ededed\]\/\[0\.1\],
+html[data-theme="light"] .border-\[\#ededed\]\/\[0\.12\] {
+  border-color: rgba(24, 24, 27, 0.16) !important;
+}
+html[data-theme="light"] .hover\:border-white\/\[0\.16\]:hover,
+html[data-theme="light"] .hover\:border-\[\#ededed\]\/\[0\.16\]:hover,
+html[data-theme="light"] .hover\:border-\[\#ededed\]\/\[0\.2\]:hover {
+  border-color: rgba(24, 24, 27, 0.25) !important;
+}
+html[data-theme="light"] .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]),
+html[data-theme="light"] .divide-white\/\[0\.08\] > :not([hidden]) ~ :not([hidden]),
+html[data-theme="light"] .divide-\[\#ededed\]\/\[0\.08\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(24, 24, 27, 0.09) !important;
+}
+html[data-theme="light"] .bg-white\/\[0\.08\] {
+  background-color: rgba(24, 24, 27, 0.12) !important;
+}
+
+/* Preserve readable button contrast inside Light Mode .btn-primary */
+html[data-theme="light"] .btn-primary,
+html[data-theme="light"] .btn-primary * {
+  color: #fafafa !important;
+}
+
+/* SVG muted text & plot strokes in Light Mode */
+html[data-theme="light"] .fill-\[\#85858b\] { fill: #52525b !important; }
+html[data-theme="light"] .fill-\[\#ededed\] { fill: #18181b !important; }
+html[data-theme="light"] svg line[stroke^="rgba(237,237,237"] { stroke: rgba(24, 24, 27, 0.14) !important; }
+html[data-theme="light"] svg path[stroke="#e5a94c"] { stroke: #b4690e !important; }
+html[data-theme="light"] svg circle[fill="#e5a94c"] { fill: #b4690e !important; }
+html[data-theme="light"] svg circle[fill="#ededed"] { fill: #18181b !important; }
+html[data-theme="light"] svg circle[stroke="#111113"] { stroke: #f4f4f6 !important; }
+html[data-theme="light"] svg path[stroke="#4cc38a"] { stroke: #15803d !important; }
+
+/* Select dropdown option readability in Light Mode */
+html[data-theme="light"] select option {
+  background-color: #ffffff;
+  color: #18181b;
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #171717 !important;
+  }
+  .surface-card,
+  .surface-raised {
+    background: #ffffff !important;
+    border-color: #d4d4d8 !important;
+  }
+}

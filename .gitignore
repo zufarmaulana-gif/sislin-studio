@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build & Packaging outputs (attach portable .exe via GitHub Releases instead)
+dist/
+release/
+
+# TypeScript incremental cache
+*.tsbuildinfo
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS junk
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor directories
+.vscode/*
+!.vscode/extensions.json
+.idea/
