@@ -31,12 +31,22 @@ export interface ChatMessage {
   links?: AiActionLink[];
 }
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+export const DEPRECATED_GEMINI_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash',
+  'gemini-1.5-pro',
+]);
+
 export const DEFAULT_AI_CONFIG: AiConfig = {
   provider: 'ollama',
   ollamaUrl: 'http://127.0.0.1:11434',
   ollamaModel: 'qwen2.5:3b',
   geminiApiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: DEFAULT_GEMINI_MODEL,
   compatBaseUrl: 'http://localhost:1234/v1/chat/completions',
   compatApiKey: '',
   compatModel: 'local-model',
@@ -121,6 +131,63 @@ export async function detectOllamaModels(
   }
 
   return { reachable: false, models: [], error: 'Ollama tidak terjangkau' };
+}
+
+/** Query Google Gemini API for text-capable models available to the user's API key */
+export async function detectGeminiModels(
+  apiKey: string
+): Promise<{ ok: boolean; models: string[]; error?: string }> {
+  const key = apiKey.trim();
+  if (!key) return { ok: false, models: [], error: 'API key kosong' };
+  try {
+    const res = await performHttpRequest(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+      'GET'
+    );
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        const parsed = JSON.parse(res.text);
+        if (parsed?.error?.message) msg = parsed.error.message;
+      } catch {
+        // ignore
+      }
+      return { ok: false, models: [], error: msg };
+    }
+    const data = JSON.parse(res.text);
+    const rawList: { name?: string; supportedGenerationMethods?: string[] }[] = Array.isArray(
+      data?.models
+    )
+      ? data.models
+      : [];
+    const filtered = rawList
+      .filter((m) => {
+        const name = String(m.name || '');
+        const methods = m.supportedGenerationMethods || [];
+        if (!name.startsWith('models/gemini-')) return false;
+        if (!methods.includes('generateContent')) return false;
+        const id = name.replace(/^models\//, '');
+        if (/(tts|transcribe|translate|embedding|image|audio|vision|robotics|computer-use)/i.test(id)) {
+          return false;
+        }
+        return true;
+      })
+      .map((m) => String(m.name || '').replace(/^models\//, ''));
+
+    // Prioritize gemini-3.5-flash-lite and newest flash/pro text models at top
+    const unique = Array.from(new Set(filtered)).sort((a, b) => {
+      if (a === DEFAULT_GEMINI_MODEL) return -1;
+      if (b === DEFAULT_GEMINI_MODEL) return 1;
+      return b.localeCompare(a);
+    });
+    return { ok: true, models: unique };
+  } catch (err) {
+    return {
+      ok: false,
+      models: [],
+      error: err instanceof Error ? err.message : 'Gagal memuat daftar model Gemini',
+    };
+  }
 }
 
 /** Suggest relevant quick navigation links based on question & reply text */
@@ -324,7 +391,7 @@ export async function askAiTutor(params: {
     if (!key) {
       throw new Error('API key Gemini masih kosong. Isi API key di panel kanan atau gunakan Ollama lokal.');
     }
-    const model = config.geminiModel.trim() || 'gemini-2.5-flash';
+    const model = config.geminiModel.trim() || DEFAULT_GEMINI_MODEL;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
     const contents = [
       ...recentHistory.map((m) => ({
@@ -336,7 +403,7 @@ export async function askAiTutor(params: {
     const body = JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents,
-      generationConfig: { temperature: 0.45, maxOutputTokens: 1600 },
+      generationConfig: { temperature: 0.45, maxOutputTokens: 2048 },
     });
 
     const res = await performHttpRequest(url, 'POST', { 'Content-Type': 'application/json' }, body);

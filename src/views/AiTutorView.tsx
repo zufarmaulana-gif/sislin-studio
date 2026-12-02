@@ -18,6 +18,9 @@ import {
   askAiTutor,
   ChatMessage,
   DEFAULT_AI_CONFIG,
+  DEFAULT_GEMINI_MODEL,
+  DEPRECATED_GEMINI_MODELS,
+  detectGeminiModels,
   detectOllamaModels,
 } from '../utils/aiTutorEngine';
 import { MathTex, RichMathText } from '../components/MathTex';
@@ -41,12 +44,25 @@ const STARTER_PROMPTS = [
 ];
 
 function loadConfig(): AiConfig {
+  const isHostedWeb =
+    typeof window !== 'undefined' &&
+    !window.sislinAI &&
+    window.location.protocol === 'https:';
+  const baseDefault: AiConfig = {
+    ...DEFAULT_AI_CONFIG,
+    provider: isHostedWeb ? 'gemini' : DEFAULT_AI_CONFIG.provider,
+  };
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_AI_CONFIG };
-    return { ...DEFAULT_AI_CONFIG, ...JSON.parse(raw) };
+    if (!raw) return baseDefault;
+    const merged: AiConfig = { ...baseDefault, ...JSON.parse(raw) };
+    // Auto-migrate deprecated Gemini 2.x / 1.5 model IDs to current active default
+    if (!merged.geminiModel || DEPRECATED_GEMINI_MODELS.has(merged.geminiModel)) {
+      merged.geminiModel = DEFAULT_GEMINI_MODEL;
+    }
+    return merged;
   } catch {
-    return { ...DEFAULT_AI_CONFIG };
+    return baseDefault;
   }
 }
 
@@ -135,6 +151,42 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
     error?: string;
   }>({ checking: true, reachable: false, models: [] });
 
+  const [geminiModelsState, setGeminiModelsState] = useState<{
+    loading: boolean;
+    models: string[];
+    error?: string;
+  }>({ loading: false, models: [] });
+
+  const probeGeminiModels = useCallback(async (apiKey: string) => {
+    const clean = apiKey.trim();
+    if (!clean) {
+      setGeminiModelsState({ loading: false, models: [] });
+      return;
+    }
+    setGeminiModelsState((s) => ({ ...s, loading: true, error: undefined }));
+    const res = await detectGeminiModels(clean);
+    setGeminiModelsState({
+      loading: false,
+      models: res.models,
+      error: res.ok ? undefined : res.error,
+    });
+    if (res.ok && res.models.length > 0) {
+      setConfig((prev) => {
+        if (res.models.includes(prev.geminiModel)) return prev;
+        const preferred = res.models.includes(DEFAULT_GEMINI_MODEL)
+          ? DEFAULT_GEMINI_MODEL
+          : res.models[0];
+        const updated = { ...prev, geminiModel: preferred };
+        try {
+          localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(updated));
+        } catch {
+          // ignore
+        }
+        return updated;
+      });
+    }
+  }, []);
+
   const endRef = useRef<HTMLDivElement>(null);
 
   const saveConfig = useCallback((next: AiConfig, silent = false) => {
@@ -186,7 +238,10 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
 
   useEffect(() => {
     probeOllama(config.ollamaUrl);
-    // Run once on mount for the saved Ollama URL
+    if (config.geminiApiKey.trim().length > 20) {
+      probeGeminiModels(config.geminiApiKey);
+    }
+    // Run once on mount for saved endpoints
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -623,20 +678,54 @@ export const AiTutorView: React.FC<AiTutorViewProps> = ({
                   </button>
                 </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-xs text-[#a1a1a6] block">Model Gemini</label>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs text-[#a1a1a6] block">Model Gemini</label>
+                  <button
+                    type="button"
+                    disabled={!config.geminiApiKey.trim() || geminiModelsState.loading}
+                    onClick={() => probeGeminiModels(config.geminiApiKey)}
+                    className="btn-secondary h-7 px-2 rounded-md text-[11px] flex items-center gap-1 disabled:opacity-45 cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`w-3 h-3 ${geminiModelsState.loading ? 'animate-spin' : ''}`}
+                      strokeWidth={1.5}
+                    />
+                    <span>{geminiModelsState.loading ? 'Memuat...' : 'Muat daftar model'}</span>
+                  </button>
+                </div>
                 <select
                   value={config.geminiModel}
                   onChange={(e) => saveConfig({ ...config, geminiModel: e.target.value })}
                   className="w-full h-9 px-2.5 rounded-lg bg-[#111113] border border-white/[0.1] text-xs font-mono text-[#ededed] focus:border-[#e5a94c]/60 focus:outline-none"
                 >
-                  <option value="gemini-2.5-flash">gemini-2.5-flash (cepat &amp; hemat)</option>
-                  <option value="gemini-2.5-pro">gemini-2.5-pro (penalaran mendalam)</option>
-                  <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  {geminiModelsState.models.length > 0 ? (
+                    geminiModelsState.models.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                        {m === DEFAULT_GEMINI_MODEL ? ' (rekomendasi)' : ''}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (cepat &amp; hemat)</option>
+                      <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+                    </>
+                  )}
                 </select>
+                {geminiModelsState.models.length > 0 && (
+                  <p className="text-[11px] font-mono text-[#4cc38a]">
+                    {geminiModelsState.models.length} model aktif terdeteksi dari API key-mu
+                  </p>
+                )}
+                {geminiModelsState.error && (
+                  <p className="text-[11px] text-[#e5484d] leading-snug">
+                    {geminiModelsState.error}
+                  </p>
+                )}
               </div>
-              <p className="text-[11px] text-[#85858b] leading-relaxed">
-                API key gratis bisa dibuat di aistudio.google.com dan hanya tersimpan secara lokal di laptop ini.
+              <p className="text-[11.5px] text-[#85858b] leading-relaxed">
+                API key gratis bisa dibuat di aistudio.google.com dan hanya tersimpan lokal di browser ini. Setelah menempel API key, klik <span className="text-[#ededed]">Muat daftar model</span> untuk melihat seluruh model aktif.
               </p>
             </div>
           )}
